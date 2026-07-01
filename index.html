@@ -1,0 +1,683 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#16110d">
+<title>Dinner</title>
+<style>
+  :root{
+    --bg:#16110d; --card:#1f1813; --card2:#26201a; --ink:#f6ead8; --ink2:#c9b79c; --ink3:#8f7c63;
+    --clay:#e08a4b; --gold:#e8b04b; --line:#3a2e24; --line2:#4a3b2d;
+    --green:#7bbf8f; --amber:#e8b04b; --danger:#d9663f;
+    --sheet:#1b1510; --radius:18px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0}
+  body{ background:var(--bg); color:var(--ink);
+    font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; -webkit-font-smoothing:antialiased;
+    max-width:620px; margin:0 auto; min-height:100vh; padding:0 0 96px; overscroll-behavior-y:contain; }
+  button{font:inherit; color:inherit; cursor:pointer; border:none; background:none}
+  input,textarea,select{font:inherit; color:inherit}
+  a{color:var(--gold)}
+  .hide{display:none !important}
+
+  /* ---------- sign in ---------- */
+  #signin{ padding:20vh 24px 24px; text-align:center }
+  #signin .logo{ font-size:34px; margin-bottom:10px }
+  #signin h1{ font-size:22px; margin:0 0 4px }
+  #signin p{ color:var(--ink2); font-size:14px; margin:0 0 24px }
+  .field{ text-align:left; margin:0 auto 12px; max-width:340px }
+  .field label{ display:block; font-size:12px; color:var(--ink2); margin:0 0 5px; text-transform:uppercase; letter-spacing:.5px }
+  .field input{ width:100%; padding:14px; background:var(--card); border:1px solid var(--line); border-radius:13px; }
+  .btn{ display:block; width:100%; max-width:340px; margin:6px auto; padding:14px; border-radius:13px; font-weight:700; text-align:center }
+  .btn.primary{ background:var(--clay); color:#1a120b }
+  .btn.ghost{ background:transparent; color:var(--gold); border:1px solid var(--line2) }
+  .authmsg{ font-size:13px; margin-top:12px; min-height:18px }
+  .authmsg.ok{ color:var(--green) } .authmsg.err{ color:var(--danger) }
+
+  /* ---------- app chrome ---------- */
+  header{ position:sticky; top:0; z-index:20; background:linear-gradient(180deg,#16110d 70%,rgba(22,17,13,.0));
+    padding:14px 16px 6px; }
+  .top{ display:flex; align-items:center; justify-content:space-between; }
+  .brand{ font-weight:800; letter-spacing:.5px; font-size:15px; color:var(--gold); text-transform:uppercase }
+  .who{ font-size:12px; color:var(--ink3); background:var(--card); padding:6px 10px; border-radius:20px; }
+  .seg{ display:flex; gap:4px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:4px; margin-top:12px }
+  .seg button{ flex:1; padding:9px; border-radius:10px; font-weight:700; font-size:14px; color:var(--ink2) }
+  .seg button.on{ background:var(--clay); color:#1a120b }
+
+  section{ padding:10px 16px }
+
+  /* ---------- date nav ---------- */
+  .datenav{ display:flex; align-items:center; justify-content:space-between; margin:6px 0 14px }
+  .datenav .arrow{ width:44px; height:44px; border-radius:50%; background:var(--card); border:1px solid var(--line); font-size:20px; display:flex; align-items:center; justify-content:center }
+  .datenav .mid{ text-align:center }
+  .datenav .dow{ font-size:13px; color:var(--gold); font-weight:700; text-transform:uppercase; letter-spacing:.5px }
+  .datenav .dat{ font-size:26px; font-weight:800; line-height:1.1 }
+  .todaypill{ display:inline-block; font-size:11px; font-weight:800; color:#1a120b; background:var(--gold); padding:2px 9px; border-radius:20px; margin-top:5px; text-transform:uppercase; letter-spacing:.5px }
+
+  /* ---------- slot cards ---------- */
+  .slot{ background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:15px 16px; margin-bottom:12px; position:relative; overflow:hidden }
+  .slot .lbl{ font-size:11px; text-transform:uppercase; letter-spacing:.7px; color:var(--ink3); font-weight:800; margin-bottom:9px; display:flex; align-items:center; gap:7px }
+  .slot .lbl .ic{ font-size:15px }
+  .slot .dish{ font-size:21px; font-weight:800; line-height:1.15 }
+  .slot .meta{ color:var(--ink2); font-size:13px; margin-top:5px; display:flex; flex-wrap:wrap; gap:6px; align-items:center }
+  .slot .empty{ font-size:17px; color:var(--ink3); font-weight:600; padding:6px 0 }
+  .slot .acts{ display:flex; gap:8px; margin-top:13px }
+  .slot .acts button{ flex:1; padding:10px; border-radius:11px; font-weight:700; font-size:13.5px; background:var(--card2); border:1px solid var(--line2); color:var(--ink) }
+  .slot .acts button.change{ background:var(--clay); color:#1a120b; border-color:var(--clay) }
+  .chip{ display:inline-block; font-size:11.5px; padding:2px 8px; border-radius:20px; background:var(--card2); border:1px solid var(--line2); color:var(--ink2) }
+  .chip.prot{ color:var(--gold); border-color:#5a4526 }
+
+  /* ---------- warnings ---------- */
+  #warnstrip{ margin:2px 0 14px; display:flex; flex-direction:column; gap:7px }
+  .warn{ display:flex; gap:9px; align-items:flex-start; padding:11px 13px; border-radius:12px; font-size:13.5px; line-height:1.35 }
+  .warn.warn-warn{ background:rgba(232,176,75,.10); border:1px solid rgba(232,176,75,.35); color:#f0d9a8 }
+  .warn.warn-ok{ background:rgba(123,191,143,.10); border:1px solid rgba(123,191,143,.32); color:#bfe6cb }
+  .warn .i{ font-size:15px; line-height:1.2 }
+
+  .rowbtns{ display:flex; gap:10px; margin-bottom:12px }
+  .rowbtns button{ flex:1; padding:14px; border-radius:13px; font-weight:800; font-size:14.5px; display:flex; align-items:center; justify-content:center; gap:7px }
+  .rowbtns .suggest{ background:linear-gradient(135deg,#e8b04b,#e08a4b); color:#1a120b }
+  .rowbtns .share{ background:var(--card); border:1px solid var(--line2); color:var(--ink) }
+  .notebox{ width:100%; background:var(--card); border:1px solid var(--line); border-radius:13px; padding:12px 13px; margin-top:2px; resize:none; min-height:46px }
+
+  /* ---------- suggest chips ---------- */
+  #suggestwrap{ margin:2px 0 14px }
+  .sg{ display:flex; align-items:center; gap:12px; background:var(--card); border:1px solid var(--line2); border-radius:13px; padding:12px 14px; margin-bottom:8px }
+  .sg .n{ flex:1 } .sg .n b{ font-size:16px } .sg .n span{ display:block; color:var(--ink3); font-size:12px; margin-top:2px }
+  .sg .pick{ background:var(--clay); color:#1a120b; font-weight:800; padding:9px 15px; border-radius:11px; font-size:13.5px }
+
+  /* ---------- week ---------- */
+  .weeknav{ display:flex; align-items:center; justify-content:space-between; margin-bottom:12px }
+  .weeknav button{ background:var(--card); border:1px solid var(--line); border-radius:11px; padding:9px 13px; font-weight:700; font-size:13px }
+  .weeknav .rng{ font-weight:800; font-size:15px }
+  .dayrow{ display:flex; gap:11px; align-items:stretch; background:var(--card); border:1px solid var(--line); border-radius:15px; padding:11px 12px; margin-bottom:9px }
+  .dayrow.today{ border-color:var(--clay); box-shadow:0 0 0 1px rgba(224,138,75,.35) }
+  .dayrow .dcol{ width:44px; text-align:center; flex:none; padding-top:3px }
+  .dayrow .dcol .dw{ font-size:11px; color:var(--gold); font-weight:800; text-transform:uppercase }
+  .dayrow .dcol .dn{ font-size:20px; font-weight:800; line-height:1 }
+  .dayrow .slots{ flex:1; display:flex; flex-direction:column; gap:7px; min-width:0 }
+  .mini{ display:flex; align-items:center; gap:8px; background:var(--card2); border:1px solid var(--line2); border-radius:10px; padding:8px 10px; min-width:0 }
+  .mini .k{ font-size:10.5px; color:var(--ink3); font-weight:800; width:34px; flex:none; text-transform:uppercase }
+  .mini .v{ font-size:14px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+  .mini .v.empty{ color:var(--ink3); font-weight:500 }
+
+  /* ---------- library ---------- */
+  .searchbar{ display:flex; gap:8px; margin-bottom:12px }
+  .searchbar input{ flex:1; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 13px }
+  .addbtn{ background:var(--clay); color:#1a120b; font-weight:800; border-radius:12px; padding:0 15px; white-space:nowrap }
+  .grp{ margin-bottom:18px }
+  .grp h3{ font-size:12px; text-transform:uppercase; letter-spacing:.7px; color:var(--gold); margin:0 0 9px; display:flex; align-items:center; gap:8px }
+  .grp h3 .add{ margin-left:auto; color:var(--ink3); font-size:12px; font-weight:700; background:var(--card); border:1px solid var(--line); padding:4px 10px; border-radius:20px }
+  .dishrow{ display:flex; align-items:center; gap:10px; padding:12px 13px; background:var(--card); border:1px solid var(--line); border-radius:13px; margin-bottom:7px }
+  .dishrow.off{ opacity:.5 }
+  .dishrow .nm{ flex:1; min-width:0 }
+  .dishrow .nm b{ font-size:15.5px; font-weight:700 }
+  .dishrow .nm .tg{ display:flex; gap:5px; flex-wrap:wrap; margin-top:4px }
+  .dishrow .go{ color:var(--ink3); font-size:20px }
+
+  /* ---------- bottom sheet ---------- */
+  .scrim{ position:fixed; inset:0; background:rgba(6,4,2,.62); z-index:40; opacity:0; pointer-events:none; transition:opacity .22s }
+  .scrim.on{ opacity:1; pointer-events:auto }
+  .sheet{ position:fixed; left:0; right:0; bottom:0; z-index:41; max-width:620px; margin:0 auto;
+    background:var(--sheet); border-radius:22px 22px 0 0; border-top:1px solid var(--line2);
+    max-height:92vh; display:flex; flex-direction:column; transform:translateY(102%); transition:transform .28s cubic-bezier(.2,.8,.2,1); }
+  .sheet.on{ transform:translateY(0) }
+  .sheet .grip{ width:40px; height:4px; background:var(--line2); border-radius:3px; margin:9px auto 4px; flex:none }
+  .sheet .shead{ display:flex; align-items:center; gap:10px; padding:6px 16px 10px; flex:none }
+  .sheet .shead h2{ font-size:18px; margin:0; flex:1 }
+  .sheet .shead .x{ font-size:24px; color:var(--ink2); width:36px; height:36px; border-radius:50% }
+  .sheet .sbody{ overflow-y:auto; padding:0 16px calc(20px + env(safe-area-inset-bottom)); -webkit-overflow-scrolling:touch }
+
+  .toggle{ display:inline-flex; align-items:center; gap:7px; font-size:13px; color:var(--ink2); background:var(--card); border:1px solid var(--line2); padding:8px 13px; border-radius:20px }
+  .toggle.on{ color:var(--gold); border-color:var(--gold) }
+  .pgrp{ margin-bottom:16px }
+  .pgrp .ph{ font-size:12px; text-transform:uppercase; letter-spacing:.6px; color:var(--ink3); font-weight:800; margin:0 0 8px }
+  .pdish{ display:flex; align-items:center; gap:10px; padding:12px 13px; background:var(--card); border:1px solid var(--line); border-radius:12px; margin-bottom:7px }
+  .pdish.sel{ border-color:var(--clay); background:rgba(224,138,75,.09) }
+  .pdish .nm{ flex:1 } .pdish .nm b{ font-size:15px } .pdish .nm .tg{ display:flex; gap:5px; flex-wrap:wrap; margin-top:3px }
+
+  /* dish editor */
+  .ed label{ display:block; font-size:11px; text-transform:uppercase; letter-spacing:.5px; color:var(--ink3); font-weight:800; margin:15px 0 7px }
+  .ed input[type=text], .ed textarea, .ed select{ width:100%; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 13px }
+  .ed textarea{ min-height:120px; resize:vertical; line-height:1.55 }
+  .tagwrap{ display:flex; flex-wrap:wrap; gap:7px }
+  .tagchip{ font-size:13px; padding:8px 13px; border-radius:20px; background:var(--card); border:1px solid var(--line2); color:var(--ink2) }
+  .tagchip.on{ background:rgba(224,138,75,.14); border-color:var(--clay); color:var(--gold) }
+  .segsm{ display:flex; gap:6px; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:4px }
+  .segsm button{ flex:1; padding:9px; border-radius:9px; font-weight:700; font-size:13.5px; color:var(--ink2) }
+  .segsm button.on{ background:var(--clay); color:#1a120b }
+  .recipeview{ background:var(--card); border:1px solid var(--line); border-radius:12px; padding:2px 14px; }
+  .recipeview h3{ font-size:15px; color:var(--gold) } .recipeview h4{ font-size:14px; color:var(--gold) }
+  .recipeview li{ margin:3px 0 } .recipeview p{ margin:8px 0 }
+  .ytembed{ position:relative; width:100%; aspect-ratio:16/9; border-radius:12px; overflow:hidden; background:#000; margin-top:8px }
+  .ytembed iframe{ width:100%; height:100%; border:0 }
+  .edacts{ display:flex; gap:9px; margin:20px 0 6px }
+  .edacts button{ flex:1; padding:14px; border-radius:13px; font-weight:800 }
+  .edacts .save{ background:var(--clay); color:#1a120b } .edacts .del{ background:transparent; border:1px solid var(--danger); color:var(--danger); flex:none; padding:14px 16px }
+  .linkrow{ display:flex; gap:9px; margin-top:8px }
+  .linkrow a,.linkrow button{ flex:1; text-align:center; padding:12px; border-radius:12px; font-weight:700; font-size:14px; background:var(--card); border:1px solid var(--line2); color:var(--ink) }
+  .linkrow .wa{ background:#25603f; border-color:#2f7a50; color:#eafff2 }
+  .muted{ color:var(--ink3); font-size:13px }
+  .toast{ position:fixed; left:50%; bottom:96px; transform:translateX(-50%) translateY(20px); background:#2a2017; border:1px solid var(--line2); color:var(--ink); padding:11px 18px; border-radius:22px; font-size:13.5px; font-weight:600; z-index:60; opacity:0; transition:.25s; pointer-events:none; box-shadow:0 8px 24px rgba(0,0,0,.4) }
+  .toast.on{ opacity:1; transform:translateX(-50%) translateY(0) }
+  footer{ text-align:center; color:#6f5d49; font-size:11px; padding:24px 16px 8px }
+</style>
+</head>
+<body>
+
+<!-- ================= SIGN IN ================= -->
+<div id="signin">
+  <div class="logo">🍲</div>
+  <h1>Dinner</h1>
+  <p>Tonight's plan, for the two of us.</p>
+  <div class="field"><label>Email</label><input id="au-email" type="email" autocomplete="username" placeholder="you@email.com"></div>
+  <div class="field"><label>Password <span style="text-transform:none;color:var(--ink3)">(if you have one)</span></label><input id="au-pass" type="password" autocomplete="current-password" placeholder="••••••••"></div>
+  <button class="btn primary" id="btn-pass">Sign in</button>
+  <button class="btn ghost" id="btn-link">Email me a login link instead</button>
+  <div class="authmsg" id="authmsg"></div>
+</div>
+
+<!-- ================= APP ================= -->
+<div id="app" class="hide">
+  <header>
+    <div class="top">
+      <div class="brand">🍲 Dinner</div>
+      <button class="who" id="who"></button>
+    </div>
+    <div class="seg" id="seg">
+      <button data-tab="tonight" class="on">Tonight</button>
+      <button data-tab="week">Week</button>
+      <button data-tab="library">Library</button>
+    </div>
+  </header>
+
+  <!-- TONIGHT -->
+  <section id="tab-tonight">
+    <div class="datenav">
+      <button class="arrow" id="d-prev">‹</button>
+      <div class="mid">
+        <div class="dow" id="d-dow"></div>
+        <div class="dat" id="d-dat"></div>
+        <div id="d-pill"></div>
+      </div>
+      <button class="arrow" id="d-next">›</button>
+    </div>
+
+    <div class="slot" id="slot-main"></div>
+    <div class="slot" id="slot-side"></div>
+
+    <div id="warnstrip"></div>
+    <div id="suggestwrap"></div>
+
+    <div class="rowbtns">
+      <button class="suggest" id="btn-suggest">✨ Suggest a main</button>
+      <button class="share" id="btn-share">📤 Share to cook</button>
+    </div>
+    <textarea class="notebox" id="notebox" placeholder="Note for tonight (optional)…"></textarea>
+  </section>
+
+  <!-- WEEK -->
+  <section id="tab-week" class="hide">
+    <div class="weeknav">
+      <button id="w-prev">‹ Prev</button>
+      <div class="rng" id="w-range"></div>
+      <button id="w-next">Next ›</button>
+    </div>
+    <div id="weeklist"></div>
+  </section>
+
+  <!-- LIBRARY -->
+  <section id="tab-library" class="hide">
+    <div class="searchbar">
+      <input id="lib-search" placeholder="Search dishes…">
+      <button class="addbtn" id="lib-add">+ Add</button>
+    </div>
+    <div id="liblist"></div>
+  </section>
+
+  <footer>Soft warnings only — you always have the final say. 🌙</footer>
+</div>
+
+<!-- sheets -->
+<div class="scrim" id="scrim"></div>
+
+<div class="sheet" id="sheet-pick">
+  <div class="grip"></div>
+  <div class="shead"><h2 id="pick-title">Pick</h2><button class="x" data-close>×</button></div>
+  <div class="sbody">
+    <div class="searchbar"><input id="pick-search" placeholder="Search…"><button class="addbtn" id="pick-add">+ New</button></div>
+    <div id="pick-filter" style="margin-bottom:12px"></div>
+    <div id="pick-list"></div>
+  </div>
+</div>
+
+<div class="sheet" id="sheet-dish">
+  <div class="grip"></div>
+  <div class="shead"><h2 id="dish-title">Dish</h2><button class="x" data-close>×</button></div>
+  <div class="sbody" id="dish-body"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://esm.sh/@supabase/supabase-js@2?bundle" type="module"></script>
+<script type="module">
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const SUPA_URL="https://hueplshkalhmibwhtdaq.supabase.co";
+const SUPA_ANON="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh1ZXBsc2hrYWxobWlid2h0ZGFxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg4MjI3NzEsImV4cCI6MjA5NDM5ODc3MX0.GqPQaW_xz2KQBaVQnnGx97lZtS_qAKCKVNoPjrgY2GA";
+const sb = createClient(SUPA_URL, SUPA_ANON, { auth:{ persistSession:true, autoRefreshToken:true } });
+
+const $ = id => document.getElementById(id);
+const PROTEINS = ["paneer","tofu","soy","chana","rajma","dal","peas","cheese"];
+const FORMATS  = ["wrap","toast","bowl","one-pot","roll"];
+const BUCKETS  = ["Roti","Rice","Global","Farsan","Others"];
+const SIDECATS = ["Salad","Starter","Soup"];
+const BICON = {Roti:"🫓",Rice:"🍚",Global:"🌯",Farsan:"🥘",Others:"🥪",Salad:"🥗",Starter:"🍢",Soup:"🍜"};
+
+const state = { user:null, dishes:[], plans:{}, cur:todayISO(), weekStart:mondayOf(todayISO()), settings:{}, tab:"tonight" };
+
+// ---------- date helpers (Asia/Kolkata) ----------
+function todayISO(){
+  const ist = new Date(new Date().toLocaleString("en-US",{timeZone:"Asia/Kolkata"}));
+  return iso(ist);
+}
+function iso(d){ return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; }
+function parse(s){ const [y,m,d]=s.split("-").map(Number); return new Date(y,m-1,d); }
+function addDays(s,n){ const d=parse(s); d.setDate(d.getDate()+n); return iso(d); }
+function mondayOf(s){ const d=parse(s); const dow=(d.getDay()+6)%7; d.setDate(d.getDate()-dow); return iso(d); }
+const DOW=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"], MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+function fmtDow(s){ return DOW[parse(s).getDay()]; }
+function fmtLong(s){ const d=parse(s); return `${d.getDate()} ${MON[d.getMonth()]}`; }
+
+function toast(m){ const t=$("toast"); t.textContent=m; t.classList.add("on"); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove("on"),1800); }
+const esc = s => (s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+
+// ================= AUTH =================
+async function refreshSession(){
+  const { data } = await sb.auth.getSession();
+  state.user = data.session?.user || null;
+  if(state.user) enterApp(); else showSignin();
+}
+function showSignin(){ $("signin").classList.remove("hide"); $("app").classList.add("hide"); }
+function setAuthMsg(m,cls){ const e=$("authmsg"); e.textContent=m; e.className="authmsg "+(cls||""); }
+
+$("btn-pass").onclick = async ()=>{
+  const email=$("au-email").value.trim(), password=$("au-pass").value;
+  if(!email||!password){ setAuthMsg("Enter email + password, or use the login link.","err"); return; }
+  setAuthMsg("Signing in…");
+  const { error } = await sb.auth.signInWithPassword({ email, password });
+  if(error){ setAuthMsg(error.message,"err"); return; }
+  refreshSession();
+};
+$("btn-link").onclick = async ()=>{
+  const email=$("au-email").value.trim();
+  if(!email){ setAuthMsg("Enter your email first.","err"); return; }
+  setAuthMsg("Sending link…");
+  const { error } = await sb.auth.signInWithOtp({ email, options:{ emailRedirectTo: location.href } });
+  if(error){ setAuthMsg(error.message,"err"); return; }
+  setAuthMsg("Check your email — tap the link to sign in.","ok");
+};
+sb.auth.onAuthStateChange((_e,session)=>{ if(session && !state.user){ state.user=session.user; enterApp(); } });
+
+async function enterApp(){
+  $("signin").classList.add("hide"); $("app").classList.remove("hide");
+  $("who").textContent = (state.user?.email||"").split("@")[0];
+  try{ const s = await sb.rpc("dinner_get_settings"); state.settings = s.data || {}; }catch(e){}
+  await loadDishes();
+  await loadPlans(addDays(state.weekStart,-14), addDays(state.weekStart,21));
+  renderTonight();
+}
+$("who").onclick = async ()=>{ if(confirm("Sign out?")){ await sb.auth.signOut(); location.reload(); } };
+
+// ================= DATA =================
+async function loadDishes(){
+  const { data, error } = await sb.from("dinner_dishes_v").select("*").order("name");
+  if(error){ toast("Load failed"); return; }
+  state.dishes = data||[];
+}
+async function loadPlans(from,to){
+  const { data } = await sb.from("dinner_plan_v").select("*").gte("plan_date",from).lte("plan_date",to);
+  (data||[]).forEach(p=> state.plans[p.plan_date]=p);
+}
+const dishById = id => state.dishes.find(d=>d.id===id);
+
+// ================= TABS =================
+$("seg").addEventListener("click", e=>{
+  const b=e.target.closest("button[data-tab]"); if(!b) return;
+  state.tab=b.dataset.tab;
+  [...$("seg").children].forEach(x=>x.classList.toggle("on", x===b));
+  ["tonight","week","library"].forEach(t=> $("tab-"+t).classList.toggle("hide", t!==state.tab));
+  if(state.tab==="tonight") renderTonight();
+  if(state.tab==="week") renderWeek();
+  if(state.tab==="library") renderLibrary();
+});
+
+// ================= TONIGHT =================
+$("d-prev").onclick=()=>{ state.cur=addDays(state.cur,-1); renderTonight(); };
+$("d-next").onclick=()=>{ state.cur=addDays(state.cur,1); renderTonight(); };
+
+function slotHtml(kind){
+  const plan = state.plans[state.cur];
+  const id = plan ? (kind==="main"?plan.main_dish_id:plan.side_dish_id) : null;
+  const d = id ? dishById(id) : null;
+  const catIc = kind==="main" ? (d? BICON[d.bucket]||"🍽️":"🍽️") : (d? BICON[d.side_category]||"🥗":"🥗");
+  const catNm = kind==="main" ? (d? d.bucket : "Main") : (d? d.side_category : "Side");
+  let inner;
+  if(d){
+    const tags=(d.protein_tags||[]).map(t=>`<span class="chip prot">${esc(t)}</span>`).join("")
+             + (kind==="main"? (d.format_tags||[]).map(t=>`<span class="chip">${esc(t)}</span>`).join(""):"");
+    inner = `<div class="dish">${esc(d.name)}</div><div class="meta">${tags||'<span class="muted">no tags</span>'}${d.kid_note?`<span class="chip">👧 ${esc(d.kid_note)}</span>`:""}</div>
+      <div class="acts"><button class="change" data-act="pick" data-kind="${kind}">Change</button>
+      <button data-act="open" data-kind="${kind}">📖 Recipe</button></div>`;
+  } else {
+    inner = `<div class="empty">Tap to pick a ${kind}</div>
+      <div class="acts"><button class="change" data-act="pick" data-kind="${kind}">+ Pick ${kind}</button></div>`;
+  }
+  return `<div class="lbl"><span class="ic">${catIc}</span>${(kind).toUpperCase()} · ${esc(catNm)}</div>${inner}`;
+}
+
+function renderTonight(){
+  $("d-dow").textContent = new Intl.DateTimeFormat("en-US",{weekday:"long"}).format(parse(state.cur));
+  $("d-dat").textContent = fmtLong(state.cur);
+  $("d-pill").innerHTML = state.cur===todayISO() ? `<span class="todaypill">Tonight</span>` : "";
+  $("slot-main").innerHTML = slotHtml("main");
+  $("slot-side").innerHTML = slotHtml("side");
+  const plan = state.plans[state.cur];
+  $("notebox").value = plan?.note || "";
+  $("suggestwrap").innerHTML="";
+  renderWarnings();
+}
+[ "slot-main","slot-side" ].forEach(sid=> $(sid).addEventListener("click", e=>{
+  const b=e.target.closest("button[data-act]"); if(!b) return;
+  const kind=b.dataset.kind;
+  if(b.dataset.act==="pick") openPicker(state.cur, kind);
+  else { const plan=state.plans[state.cur]; const id=kind==="main"?plan?.main_dish_id:plan?.side_dish_id; if(id) openDish(id); }
+}));
+
+async function renderWarnings(){
+  const plan = state.plans[state.cur];
+  const main = plan?.main_dish_id||null, side = plan?.side_dish_id||null;
+  if(!main && !side){ $("warnstrip").innerHTML=""; return; }
+  const { data } = await sb.rpc("dinner_warnings",{ p_date:state.cur, p_main:main, p_side:side });
+  $("warnstrip").innerHTML = (data||[]).map(w=>{
+    const ic = w.level==="ok" ? "✓" : "⚠️";
+    return `<div class="warn warn-${w.level}"><span class="i">${ic}</span><span>${esc(w.msg)}</span></div>`;
+  }).join("");
+}
+
+$("notebox").addEventListener("change", async ()=>{
+  await sb.rpc("dinner_set_note",{ p_date:state.cur, p_note:$("notebox").value });
+  const p=state.plans[state.cur]; if(p) p.note=$("notebox").value;
+});
+
+// suggest
+$("btn-suggest").onclick = async ()=>{
+  $("btn-suggest").textContent="✨ Thinking…";
+  const { data } = await sb.rpc("dinner_suggest_mains",{ p_date:state.cur });
+  $("btn-suggest").textContent="✨ Suggest a main";
+  if(!data || !data.length){ $("suggestwrap").innerHTML=`<div class="muted" style="padding:6px 2px">No clean pick right now — everything rotates soon. Pick freely, you always override.</div>`; return; }
+  $("suggestwrap").innerHTML = data.map(s=>{
+    const tg=(s.protein_tags||[]).map(t=>`<span class="chip prot">${esc(t)}</span>`).join("");
+    return `<div class="sg"><div class="n"><b>${BICON[s.bucket]||""} ${esc(s.name)}</b><span>${esc(s.reason)} ${tg}</span></div>
+      <button class="pick" data-sg="${s.id}">Use</button></div>`;
+  }).join("");
+  $("suggestwrap").querySelectorAll("[data-sg]").forEach(b=> b.onclick=()=> assignSlot(state.cur,"main",b.dataset.sg));
+};
+
+// share
+$("btn-share").onclick = ()=> shareTonight();
+
+// ================= PICKER =================
+let pickCtx=null, pickHiProt=false, pickQuery="";
+function openPicker(date,kind){
+  pickCtx={date,kind}; pickHiProt=false; pickQuery=""; $("pick-search").value="";
+  $("pick-title").textContent = kind==="main" ? "Pick a main" : "Pick a side";
+  $("pick-filter").innerHTML = kind==="side"
+    ? `<button class="toggle" id="hiprot">💪 High protein only</button>` : "";
+  if(kind==="side") $("hiprot").onclick=()=>{ pickHiProt=!pickHiProt; $("hiprot").classList.toggle("on",pickHiProt); renderPickList(); };
+  renderPickList();
+  openSheet("sheet-pick");
+}
+$("pick-search").oninput = e=>{ pickQuery=e.target.value.toLowerCase(); renderPickList(); };
+$("pick-add").onclick = ()=>{ closeSheet(); openDish(null, pickCtx?.kind==="side"); };
+
+function renderPickList(){
+  const {kind}=pickCtx;
+  let list = state.dishes.filter(d=> d.active && d.is_side===(kind==="side"));
+  if(pickQuery) list=list.filter(d=> d.name.toLowerCase().includes(pickQuery));
+  if(kind==="side" && pickHiProt) list=list.filter(d=> (d.protein_tags||[]).length>0);
+  const groups = kind==="main" ? BUCKETS : SIDECATS;
+  const keyOf = d => kind==="main" ? d.bucket : d.side_category;
+  const plan=state.plans[pickCtx.date]; const selId = plan? (kind==="main"?plan.main_dish_id:plan.side_dish_id):null;
+  let html="";
+  groups.forEach(g=>{
+    const items=list.filter(d=>keyOf(d)===g); if(!items.length) return;
+    html += `<div class="pgrp"><div class="ph">${BICON[g]||""} ${g}</div>` + items.map(d=>{
+      const tg=(d.protein_tags||[]).map(t=>`<span class="chip prot">${esc(t)}</span>`).join("")
+             + (d.format_tags||[]).map(t=>`<span class="chip">${esc(t)}</span>`).join("");
+      return `<div class="pdish ${d.id===selId?'sel':''}" data-id="${d.id}"><div class="nm"><b>${esc(d.name)}</b><div class="tg">${tg}</div></div>${d.id===selId?'<span style="color:var(--clay)">✓</span>':''}</div>`;
+    }).join("") + `</div>`;
+  });
+  $("pick-list").innerHTML = html || `<div class="muted" style="padding:16px 2px">No dishes. Tap <b>+ New</b> to add one.</div>`;
+  $("pick-list").querySelectorAll("[data-id]").forEach(el=> el.onclick=()=> assignSlot(pickCtx.date,pickCtx.kind,el.dataset.id));
+}
+
+async function assignSlot(date,kind,dishId){
+  await sb.rpc("dinner_set_slot",{ p_date:date, p_slot:kind, p_dish:dishId });
+  if(!state.plans[date]) state.plans[date]={ plan_date:date };
+  const d=dishById(dishId);
+  if(kind==="main"){ state.plans[date].main_dish_id=dishId; state.plans[date].main_name=d?.name; state.plans[date].main_bucket=d?.bucket; state.plans[date].main_protein=d?.protein_tags; state.plans[date].main_recipe=d?.recipe_md; state.plans[date].main_youtube=d?.youtube_url; }
+  else { state.plans[date].side_dish_id=dishId; state.plans[date].side_name=d?.name; state.plans[date].side_category=d?.side_category; state.plans[date].side_protein=d?.protein_tags; }
+  closeSheet();
+  if(state.tab==="tonight" && date===state.cur){ renderTonight(); }
+  if(state.tab==="week") renderWeek();
+  toast(`${d?.name||"Set"} → ${kind}`);
+}
+
+// ================= WEEK =================
+$("w-prev").onclick=()=>{ state.weekStart=addDays(state.weekStart,-7); renderWeek(); };
+$("w-next").onclick=()=>{ state.weekStart=addDays(state.weekStart,7); renderWeek(); };
+async function renderWeek(){
+  const start=state.weekStart, end=addDays(start,6);
+  $("w-range").textContent = `${fmtLong(start)} – ${fmtLong(end)}`;
+  await loadPlans(start,end);
+  let html="";
+  for(let i=0;i<7;i++){
+    const dt=addDays(start,i); const p=state.plans[dt];
+    const m=p?.main_dish_id?dishById(p.main_dish_id):null, s=p?.side_dish_id?dishById(p.side_dish_id):null;
+    html += `<div class="dayrow ${dt===todayISO()?'today':''}">
+      <div class="dcol"><div class="dw">${fmtDow(dt)}</div><div class="dn">${parse(dt).getDate()}</div></div>
+      <div class="slots">
+        <div class="mini" data-dt="${dt}" data-kind="main"><span class="k">Main</span><span class="v ${m?'':'empty'}">${m?esc(m.name):'+ pick'}</span></div>
+        <div class="mini" data-dt="${dt}" data-kind="side"><span class="k">Side</span><span class="v ${s?'':'empty'}">${s?esc(s.name):'+ pick'}</span></div>
+      </div></div>`;
+  }
+  $("weeklist").innerHTML=html;
+  $("weeklist").querySelectorAll(".mini").forEach(el=> el.onclick=()=> openPicker(el.dataset.dt, el.dataset.kind));
+}
+
+// ================= LIBRARY =================
+let libQuery="";
+$("lib-search").oninput=e=>{ libQuery=e.target.value.toLowerCase(); renderLibrary(); };
+$("lib-add").onclick=()=> openDish(null,false);
+function renderLibrary(){
+  let list=state.dishes.slice();
+  if(libQuery) list=list.filter(d=>d.name.toLowerCase().includes(libQuery));
+  let html="";
+  const section=(title,groups,keyOf,isSide)=>{
+    groups.forEach(g=>{
+      const items=list.filter(d=> d.is_side===isSide && keyOf(d)===g);
+      if(!items.length && libQuery) return;
+      html+=`<div class="grp"><h3>${BICON[g]||""} ${g}<button class="add" data-newg="${g}" data-side="${isSide}">+ add</button></h3>`;
+      html+= items.length? items.map(d=>dishRow(d)).join("") : `<div class="muted" style="padding:2px 2px 6px">—</div>`;
+      html+=`</div>`;
+    });
+  };
+  section("Mains",BUCKETS,d=>d.bucket,false);
+  section("Sides",SIDECATS,d=>d.side_category,true);
+  $("liblist").innerHTML=html;
+  $("liblist").querySelectorAll("[data-open]").forEach(el=> el.onclick=()=> openDish(el.dataset.open));
+  $("liblist").querySelectorAll("[data-newg]").forEach(el=> el.onclick=()=> openDish(null, el.dataset.side==="true", el.dataset.newg));
+}
+function dishRow(d){
+  const tg=(d.protein_tags||[]).map(t=>`<span class="chip prot">${esc(t)}</span>`).join("")
+         + (d.format_tags||[]).map(t=>`<span class="chip">${esc(t)}</span>`).join("");
+  return `<div class="dishrow ${d.active?'':'off'}" data-open="${d.id}">
+    <div class="nm"><b>${esc(d.name)}</b><div class="tg">${tg}${d.recipe_md?'<span class="chip">📖 recipe</span>':''}${d.youtube_url?'<span class="chip">▶ video</span>':''}</div></div>
+    <div class="go">›</div></div>`;
+}
+
+// ================= DISH EDITOR / DETAIL =================
+let dishDraft=null;
+function ytId(u){ const m=(u||"").match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/); return m?m[1]:null; }
+function mdToHtml(md){
+  if(!md) return '<span class="muted">No recipe yet.</span>';
+  let lines=esc(md).split(/\n/), out=[], inl=false;
+  const inline=s=>s.replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/\[(.+?)\]\((https?:[^\s)]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>');
+  for(let ln of lines){
+    if(/^\s*[-*]\s+/.test(ln)||/^\s*\d+\.\s+/.test(ln)){ if(!inl){out.push("<ul>");inl=true;} out.push("<li>"+inline(ln.replace(/^\s*(?:[-*]|\d+\.)\s+/,""))+"</li>"); }
+    else { if(inl){out.push("</ul>");inl=false;}
+      if(/^\s*#{1,2}\s+/.test(ln)) out.push("<h3>"+inline(ln.replace(/^\s*#{1,2}\s+/,""))+"</h3>");
+      else if(/^\s*#{3,}\s+/.test(ln)) out.push("<h4>"+inline(ln.replace(/^\s*#{3,}\s+/,""))+"</h4>");
+      else if(ln.trim()==="") out.push("");
+      else out.push("<p>"+inline(ln)+"</p>"); }
+  }
+  if(inl)out.push("</ul>");
+  return out.join("");
+}
+
+function openDish(id, presetSide=false, presetGroup=null){
+  const d = id? dishById(id) : null;
+  dishDraft = d ? JSON.parse(JSON.stringify(d)) : {
+    id:null, name:"", bucket: presetSide?null:(presetGroup||"Roti"), protein_tags:[], format_tags:[],
+    prep_source:null, kid_note:"", is_side:presetSide, side_category: presetSide?(presetGroup||"Salad"):null,
+    recipe_md:"", youtube_url:"", active:true, _edit:true
+  };
+  if(d) dishDraft._edit=false;
+  $("dish-title").textContent = d? d.name : (presetSide?"New side":"New dish");
+  renderDish();
+  openSheet("sheet-dish");
+}
+function renderDish(){
+  const d=dishDraft;
+  if(!d._edit && d.id){ renderDishView(d); return; }
+  // EDIT mode
+  const tagChips=(arr,sel)=>arr.map(t=>`<button class="tagchip ${sel.includes(t)?'on':''}" data-tag="${t}">${t}</button>`).join("");
+  $("dish-body").innerHTML=`<div class="ed">
+    <label>Name</label><input type="text" id="e-name" value="${esc(d.name)}" placeholder="Dish name">
+    <label>Type</label>
+    <div class="segsm" id="e-type"><button data-side="false" class="${d.is_side?'':'on'}">Main</button><button data-side="true" class="${d.is_side?'on':''}">Side</button></div>
+    <div id="e-catwrap"></div>
+    <label>Protein</label><div class="tagwrap" id="e-prot">${tagChips(PROTEINS,d.protein_tags)}</div>
+    <label>Format</label><div class="tagwrap" id="e-fmt">${tagChips(FORMATS,d.format_tags)}</div>
+    <label>Kid note</label><input type="text" id="e-kid" value="${esc(d.kid_note||"")}" placeholder="e.g. she likes it mild">
+    <label>Recipe (markdown — #, **bold**, - list)</label><textarea id="e-recipe" placeholder="Ingredients & steps…">${esc(d.recipe_md||"")}</textarea>
+    <label>YouTube link</label><input type="text" id="e-yt" value="${esc(d.youtube_url||"")}" placeholder="https://youtu.be/…">
+    <div class="edacts">
+      <button class="save" id="e-save">Save</button>
+      ${d.id?'<button class="del" id="e-del">Delete</button>':''}
+    </div>
+    ${d.id?`<button class="btn ghost" id="e-active" style="margin-top:4px">${d.active?"Deactivate (hide from pickers)":"Reactivate"}</button>`:''}
+  </div>`;
+  renderCatSelect();
+  $("e-type").querySelectorAll("button").forEach(b=> b.onclick=()=>{
+    d.is_side = b.dataset.side==="true";
+    $("e-type").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));
+    if(d.is_side){ if(!d.side_category) d.side_category="Salad"; } else { if(!d.bucket) d.bucket="Roti"; }
+    renderCatSelect();
+  });
+  const tagWire=(wrap,key)=> $(wrap).querySelectorAll("[data-tag]").forEach(b=> b.onclick=()=>{
+    const t=b.dataset.tag; const i=d[key].indexOf(t); if(i>=0)d[key].splice(i,1); else d[key].push(t);
+    b.classList.toggle("on");
+  });
+  tagWire("e-prot","protein_tags"); tagWire("e-fmt","format_tags");
+  $("e-save").onclick=saveDish;
+  if($("e-del")) $("e-del").onclick=deleteDish;
+  if($("e-active")) $("e-active").onclick=async()=>{ await sb.rpc("dinner_set_dish_active",{p_id:d.id,p_active:!d.active}); d.active=!d.active; await loadDishes(); toast(d.active?"Active":"Hidden"); closeSheet(); if(state.tab==="library")renderLibrary(); };
+}
+function renderCatSelect(){
+  const d=dishDraft;
+  $("e-catwrap").innerHTML = d.is_side
+    ? `<label>Side category</label><select id="e-cat">${SIDECATS.map(c=>`<option ${d.side_category===c?"selected":""}>${c}</option>`).join("")}</select>`
+    : `<label>Bucket</label><select id="e-cat">${BUCKETS.map(c=>`<option ${d.bucket===c?"selected":""}>${c}</option>`).join("")}</select>`;
+  $("e-cat").onchange=e=>{ if(d.is_side)d.side_category=e.target.value; else d.bucket=e.target.value; };
+}
+async function saveDish(){
+  const d=dishDraft;
+  const name=$("e-name").value.trim(); if(!name){ toast("Name required"); return; }
+  const payload={ p_id:d.id, p_name:name, p_bucket:d.is_side?null:(d.bucket||"Roti"),
+    p_protein:d.protein_tags, p_format:d.format_tags, p_prep:d.prep_source||null,
+    p_kid_note:$("e-kid").value.trim()||null, p_is_side:d.is_side,
+    p_side_category:d.is_side?(d.side_category||"Salad"):null,
+    p_recipe_md:$("e-recipe").value||null, p_youtube_url:$("e-yt").value.trim()||null };
+  const { error }=await sb.rpc("dinner_upsert_dish",payload);
+  if(error){ toast(error.message); return; }
+  await loadDishes(); toast("Saved"); closeSheet();
+  if(state.tab==="library")renderLibrary(); if(state.tab==="tonight")renderTonight();
+}
+async function deleteDish(){
+  if(!confirm("Delete this dish? (kept & hidden if it's in your history)")) return;
+  const { data }=await sb.rpc("dinner_delete_dish",{p_id:dishDraft.id});
+  await loadDishes(); toast(data==="deleted"?"Deleted":"Hidden (in history)"); closeSheet();
+  if(state.tab==="library")renderLibrary();
+}
+
+function renderDishView(d){
+  const yid=ytId(d.youtube_url);
+  const tg=(d.protein_tags||[]).map(t=>`<span class="chip prot">${esc(t)}</span>`).join("")
+         +(d.format_tags||[]).map(t=>`<span class="chip">${esc(t)}</span>`).join("");
+  $("dish-body").innerHTML=`
+    <div style="margin-bottom:6px">${tg}${d.kid_note?`<span class="chip">👧 ${esc(d.kid_note)}</span>`:""}</div>
+    ${yid?`<div class="ytembed"><iframe src="https://www.youtube.com/embed/${yid}" allowfullscreen loading="lazy"></iframe></div>`:""}
+    <label class="ed" style="display:block">Recipe</label>
+    <div class="recipeview">${mdToHtml(d.recipe_md)}</div>
+    <div class="linkrow">
+      ${d.youtube_url?`<a href="${esc(d.youtube_url)}" target="_blank" rel="noopener">▶ Watch</a>`:""}
+      <button class="wa" id="dv-share">📤 Send to cook</button>
+      <button id="dv-edit">✎ Edit</button>
+    </div>`;
+  $("dv-edit").onclick=()=>{ dishDraft._edit=true; renderDish(); };
+  $("dv-share").onclick=()=> shareDish(d);
+}
+
+// ================= SHARE (WhatsApp) =================
+function cookPhone(){ let p=(state.settings.cook_phone||"").replace(/\D/g,""); if(p && p.length===10) p="91"+p; return p; }
+async function ensureCookPhone(){
+  let p=cookPhone();
+  if(!p){ const inp=prompt("Cook's WhatsApp number (with country code, e.g. 9198…):"); if(!inp) return null;
+    await sb.rpc("dinner_set_setting",{p_key:"cook_phone",p_value:inp.replace(/\D/g,"")}); state.settings.cook_phone=inp.replace(/\D/g,""); p=cookPhone(); }
+  return p;
+}
+function waOpen(text){ ensureCookPhone().then(p=>{ if(!p) return; window.open(`https://wa.me/${p}?text=${encodeURIComponent(text)}`,"_blank"); }); }
+function shareTonight(){
+  const p=state.plans[state.cur];
+  const m=p?.main_dish_id?dishById(p.main_dish_id):null, s=p?.side_dish_id?dishById(p.side_dish_id):null;
+  if(!m && !s){ toast("Nothing planned yet"); return; }
+  let t=`🍽️ Dinner — ${fmtDow(state.cur)} ${fmtLong(state.cur)}\n`;
+  if(m){ t+=`\nMain: ${m.name}`; if(m.youtube_url)t+=`\n▶ ${m.youtube_url}`; }
+  if(s){ t+=`\nSide: ${s.name}`; }
+  if(p?.note){ t+=`\n\nNote: ${p.note}`; }
+  waOpen(t);
+}
+function shareDish(d){
+  let t=`🍽️ ${d.name}`;
+  if(d.kid_note)t+=`\n(${d.kid_note})`;
+  if(d.recipe_md)t+=`\n\n${d.recipe_md}`;
+  if(d.youtube_url)t+=`\n\n▶ ${d.youtube_url}`;
+  waOpen(t);
+}
+
+// ================= SHEETS =================
+function openSheet(id){ $("scrim").classList.add("on"); $(id).classList.add("on"); document.body.style.overflow="hidden"; }
+function closeSheet(){ $("scrim").classList.remove("on"); document.querySelectorAll(".sheet.on").forEach(s=>s.classList.remove("on")); document.body.style.overflow=""; }
+$("scrim").onclick=closeSheet;
+document.querySelectorAll("[data-close]").forEach(b=> b.onclick=closeSheet);
+
+// boot
+refreshSession();
+</script>
+</body>
+</html>
