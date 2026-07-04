@@ -103,6 +103,24 @@
   .mini .k{ font-size:10.5px; color:var(--ink3); font-weight:800; width:34px; flex:none; text-transform:uppercase }
   .mini .v{ font-size:14px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
   .mini .v.empty{ color:var(--ink3); font-weight:500 }
+  /* school lunch under each week day */
+  .wksch{ display:flex; flex-direction:column; gap:3px; margin-top:1px; padding:3px 2px 0 }
+  .wksch-row{ display:flex; align-items:baseline; gap:7px; min-width:0; font-size:12px }
+  .wksch-nm{ color:var(--gold); font-weight:800; white-space:nowrap; flex:none }
+  .wksch-m{ color:var(--ink2); font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0 }
+  .wksch-th{ font-size:9.5px; color:var(--ink3); font-weight:700; text-transform:uppercase; letter-spacing:.3px; flex:none }
+
+  /* school lunch reference on Tonight */
+  .schoolref{ background:var(--card); border:1px solid var(--line); border-left:3px solid var(--gold); border-radius:13px; padding:11px 13px; margin:0 0 14px }
+  .schoolref .sr-h{ font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.6px; color:var(--gold); margin-bottom:8px }
+  .slkid{ padding:7px 0; border-top:1px solid var(--line) }
+  .slkid:first-of-type{ border-top:none; padding-top:0 }
+  .slk-top{ display:flex; align-items:center; gap:7px; margin-bottom:2px }
+  .slk-name{ font-size:13px; font-weight:800 }
+  .slk-sch{ font-size:10.5px; color:var(--ink3); font-weight:700; text-transform:uppercase; letter-spacing:.4px }
+  .slk-theme{ font-size:10px; font-weight:800; color:#1a120b; background:var(--gold); padding:1px 7px; border-radius:10px; text-transform:uppercase; letter-spacing:.3px }
+  .slk-main{ font-size:15px; font-weight:700; color:var(--ink) }
+  .slk-det{ font-size:12px; color:var(--ink2); margin-top:1px }
 
   /* ---------- library ---------- */
   .searchbar{ display:flex; gap:8px; margin-bottom:12px }
@@ -206,6 +224,8 @@
       <button class="arrow" id="d-next">›</button>
     </div>
 
+    <div id="schoolref"></div>
+
     <div class="slot" id="slot-main"></div>
     <div class="slot" id="slot-side"></div>
 
@@ -277,7 +297,7 @@ const BUCKETS  = ["Roti","Rice","Global","Farsan","Others"];
 const SIDECATS = ["Salad","Starter","Soup"];
 const BICON = {Roti:"🫓",Rice:"🍚",Global:"🌯",Farsan:"🥘",Others:"🥪",Salad:"🥗",Starter:"🍢",Soup:"🍜"};
 
-const state = { user:null, dishes:[], plans:{}, cur:todayISO(), weekStart:mondayOf(todayISO()), settings:{}, tab:"tonight" };
+const state = { user:null, dishes:[], plans:{}, lunches:{}, cur:todayISO(), weekStart:mondayOf(todayISO()), settings:{}, tab:"tonight" };
 
 // ---------- date helpers (Asia/Kolkata) ----------
 function todayISO(){
@@ -328,6 +348,7 @@ async function enterApp(){
   try{ const s = await sb.rpc("dinner_get_settings"); state.settings = s.data || {}; }catch(e){}
   await loadDishes();
   await loadPlans(addDays(state.weekStart,-14), addDays(state.weekStart,21));
+  await loadLunches();
   renderTonight();
 }
 $("who").onclick = async ()=>{ if(confirm("Sign out?")){ await sb.auth.signOut(); location.reload(); } };
@@ -341,6 +362,13 @@ async function loadDishes(){
 async function loadPlans(from,to){
   const { data } = await sb.from("dinner_plan_v").select("*").gte("plan_date",from).lte("plan_date",to);
   (data||[]).forEach(p=> state.plans[p.plan_date]=p);
+}
+// kids' school lunch — small static set, load all once and key by date
+async function loadLunches(){
+  const { data } = await sb.from("dinner_school_lunch_v").select("*").order("child");
+  const map={};
+  (data||[]).forEach(r=> (map[r.lunch_date] ||= []).push(r));
+  state.lunches=map;
 }
 const dishById = id => state.dishes.find(d=>d.id===id);
 
@@ -379,10 +407,24 @@ function slotHtml(kind){
   return `<div class="lbl"><span class="ic">${catIc}</span>${(kind).toUpperCase()} · ${esc(catNm)}</div>${inner}`;
 }
 
+function schoolRefHtml(date){
+  const arr = state.lunches[date]; if(!arr || !arr.length) return "";
+  const rows = arr.map(r=>`
+    <div class="slkid">
+      <div class="slk-top"><span class="slk-name">${esc(r.child)}</span>
+        <span class="slk-sch">${esc(r.school)}</span>
+        ${r.theme?`<span class="slk-theme">${esc(r.theme)}</span>`:""}</div>
+      <div class="slk-main">${esc(r.main)}</div>
+      ${r.detail?`<div class="slk-det">${esc(r.detail)}</div>`:""}
+    </div>`).join("");
+  return `<div class="schoolref"><div class="sr-h">🎒 At school today</div>${rows}</div>`;
+}
+
 function renderTonight(){
   $("d-dow").textContent = new Intl.DateTimeFormat("en-US",{weekday:"long"}).format(parse(state.cur));
   $("d-dat").textContent = fmtLong(state.cur);
   $("d-pill").innerHTML = state.cur===todayISO() ? `<span class="todaypill">Tonight</span>` : "";
+  $("schoolref").innerHTML = schoolRefHtml(state.cur);
   $("slot-main").innerHTML = slotHtml("main");
   $("slot-side").innerHTML = slotHtml("side");
   const plan = state.plans[state.cur];
@@ -488,15 +530,24 @@ async function renderWeek(){
   for(let i=0;i<7;i++){
     const dt=addDays(start,i); const p=state.plans[dt];
     const m=p?.main_dish_id?dishById(p.main_dish_id):null, s=p?.side_dish_id?dishById(p.side_dish_id):null;
+    const lunch = state.lunches[dt]||[];
+    const schoolHtml = lunch.length ? `<div class="wksch">`+ lunch.map((r,li)=>
+      `<span class="wksch-row" data-dt="${dt}" data-li="${li}"><span class="wksch-nm">🎒 ${esc(r.child)}</span><span class="wksch-m">${esc(r.main)}</span>${r.theme?`<span class="wksch-th">${esc(r.theme)}</span>`:""}</span>`
+    ).join("") + `</div>` : "";
     html += `<div class="dayrow ${dt===todayISO()?'today':''}">
       <div class="dcol"><div class="dw">${fmtDow(dt)}</div><div class="dn">${parse(dt).getDate()}</div></div>
       <div class="slots">
         <div class="mini" data-dt="${dt}" data-kind="main"><span class="k">Main</span><span class="v ${m?'':'empty'}">${m?esc(m.name):'+ pick'}</span></div>
         <div class="mini" data-dt="${dt}" data-kind="side"><span class="k">Side</span><span class="v ${s?'':'empty'}">${s?esc(s.name):'+ pick'}</span></div>
+        ${schoolHtml}
       </div></div>`;
   }
   $("weeklist").innerHTML=html;
   $("weeklist").querySelectorAll(".mini").forEach(el=> el.onclick=()=> openPicker(el.dataset.dt, el.dataset.kind));
+  $("weeklist").querySelectorAll(".wksch-row").forEach(el=> el.onclick=()=>{
+    const r=(state.lunches[el.dataset.dt]||[])[+el.dataset.li]; if(!r) return;
+    toast(`${r.child} · ${r.school}: ${r.main}${r.detail?" — "+r.detail:""}`);
+  });
 }
 
 // ================= LIBRARY =================
